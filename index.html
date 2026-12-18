@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="產後篩檢">
+<meta name="theme-color" content="#6B8F71">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>產後心理健康篩檢</title>
+<meta name="claude:search" content="A tablet-friendly questionnaire page for filling in two screening scales, EPDS and PASS, one page of questions at a time. After finishing, a hand-back screen appears and a staff-only link shows totals, subscale scores and highlighted items, with a copy button. Sage-green, large touch targets.">
+<style>
+  :root {
+    --sage: #6B8F71;
+    --sage-light: #EEF4EF;
+    --sage-mid: #C2D9C5;
+    --warm-white: #FAFAF8;
+    --text-dark: #2C2C2C;
+    --text-mid: #5A5A5A;
+    --text-light: #8A8A8A;
+    --border: #DDE8DE;
+    --normal: #4A7C59;
+    --mild: #C68B2F;
+    --severe: #B94A4A;
+    --normal-bg: #EEF6F1;
+    --mild-bg: #FDF4E7;
+    --severe-bg: #FDF0F0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, "PingFang TC", "Noto Sans TC", sans-serif;
+    background: var(--warm-white);
+    color: var(--text-dark);
+    min-height: 100vh;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: var(--sage);
+    padding: 28px 32px 24px;
+    text-align: center;
+  }
+  .header h1 {
+    color: white;
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .header p {
+    color: rgba(255,255,255,0.8);
+    font-size: 15px;
+    margin-top: 6px;
+  }
+
+  /* ── Progress bar ── */
+  .progress-bar-wrap {
+    background: var(--sage-mid);
+    height: 6px;
+  }
+  .progress-bar-fill {
+    background: var(--sage);
+    height: 6px;
+    transition: width 0.4s ease;
+  }
+
+  /* ── Screen container ── */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* ── Select screen ── */
+  .select-screen {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 40px 28px;
+  }
+  .select-screen h2 {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text-dark);
+    margin-bottom: 10px;
+  }
+  .select-screen p {
+    font-size: 16px;
+    color: var(--text-mid);
+    margin-bottom: 32px;
+    line-height: 1.6;
+  }
+
+  .scale-card {
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: white;
+    user-select: none;
+  }
+  .scale-card:active { transform: scale(0.98); }
+  .scale-card.selected {
+    border-color: var(--sage);
+    background: var(--sage-light);
+  }
+  .scale-card-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .checkbox {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 2.5px solid var(--border);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+  .scale-card.selected .checkbox {
+    background: var(--sage);
+    border-color: var(--sage);
+  }
+  .checkbox-check {
+    display: none;
+    color: white;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .scale-card.selected .checkbox-check { display: block; }
+
+  .scale-name {
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .scale-abbr {
+    font-size: 14px;
+    color: var(--text-light);
+    margin-top: 3px;
+  }
+  .scale-desc {
+    font-size: 14px;
+    color: var(--text-mid);
+    margin-top: 12px;
+    margin-left: 44px;
+    line-height: 1.6;
+  }
+
+  .start-btn {
+    width: 100%;
+    background: var(--sage);
+    color: white;
+    border: none;
+    border-radius: 16px;
+    padding: 20px;
+    font-size: 20px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 12px;
+    transition: background 0.2s;
+    letter-spacing: 0.05em;
+  }
+  .start-btn:active { background: #5a7a60; }
+  .start-btn:disabled {
+    background: var(--sage-mid);
+    cursor: not-allowed;
+  }
+
+  /* ── Quiz screen ── */
+  .quiz-screen {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 32px 28px;
+  }
+
+  .scale-title-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+  }
+  .scale-title-tag {
+    background: var(--sage-light);
+    color: var(--sage);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1.5px solid var(--sage-mid);
+  }
+  .question-counter {
+    font-size: 15px;
+    color: var(--text-light);
+  }
+
+  .question-block {
+    background: white;
+    border-radius: 16px;
+    border: 1.5px solid var(--border);
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+  .question-num {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sage);
+    margin-bottom: 10px;
+    letter-spacing: 0.05em;
+  }
+  .question-text {
+    font-size: 19px;
+    line-height: 1.55;
+    font-weight: 500;
+    color: var(--text-dark);
+    margin-bottom: 20px;
+  }
+
+  .options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .option-btn {
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 10px;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text-dark);
+    background: white;
+    cursor: pointer;
+    transition: all 0.18s;
+    text-align: center;
+    line-height: 1.3;
+  }
+  .option-btn .score-badge {
+    display: block;
+    font-size: 11px;
+    color: var(--text-light);
+    margin-top: 3px;
+    font-weight: 400;
+  }
+  .option-btn:active { transform: scale(0.97); }
+  .option-btn.selected {
+    background: var(--sage);
+    border-color: var(--sage);
+    color: white;
+  }
+  .option-btn.selected .score-badge { color: rgba(255,255,255,0.75); }
+
+  /* EPDS: 4 options stack vertically */
+  .options.epds-options {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .epds-options .option-btn {
+    text-align: left;
+    padding: 16px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .epds-options .option-btn .score-badge {
+    display: inline;
+    margin-top: 0;
+    margin-left: 8px;
+    flex-shrink: 0;
+  }
+
+  .nav-row {
+    display: flex;
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .nav-btn {
+    flex: 1;
+    padding: 18px;
+    border-radius: 14px;
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 2px solid var(--border);
+    background: white;
+    color: var(--text-mid);
+    transition: all 0.18s;
+  }
+  .nav-btn.primary {
+    background: var(--sage);
+    border-color: var(--sage);
+    color: white;
+  }
+  .nav-btn:active { transform: scale(0.97); }
+  .nav-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  /* ── Result screen ── */
+  .result-screen {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 36px 28px 48px;
+  }
+  .result-screen h2 {
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .result-screen .result-date {
+    font-size: 14px;
+    color: var(--text-light);
+    margin-bottom: 32px;
+  }
+
+  .result-card {
+    border-radius: 20px;
+    padding: 28px;
+    margin-bottom: 20px;
+  }
+  .result-card.normal { background: var(--normal-bg); border: 2px solid #B8DFC3; }
+  .result-card.mild { background: var(--mild-bg); border: 2px solid #EDD49A; }
+  .result-card.severe { background: var(--severe-bg); border: 2px solid #ECBABA; }
+
+  .result-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .result-scale-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-mid);
+    margin-bottom: 4px;
+  }
+  .result-scale-full {
+    font-size: 13px;
+    color: var(--text-light);
+  }
+  .result-score-big {
+    font-size: 48px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .normal .result-score-big { color: var(--normal); }
+  .mild .result-score-big { color: var(--mild); }
+  .severe .result-score-big { color: var(--severe); }
+
+  .result-score-max {
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--text-light);
+  }
+  .result-level {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .normal .result-level { color: var(--normal); }
+  .mild .result-level { color: var(--mild); }
+  .severe .result-level { color: var(--severe); }
+
+  .result-range {
+    font-size: 13px;
+    color: var(--text-light);
+  }
+
+  .subscale-section {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1.5px solid rgba(0,0,0,0.07);
+  }
+  .subscale-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-light);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .subscale-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 0;
+    font-size: 14px;
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+  }
+  .subscale-row:last-child { border-bottom: none; }
+  .subscale-label { color: var(--text-mid); flex: 1; }
+  .subscale-score { font-weight: 600; color: var(--text-dark); white-space: nowrap; margin-left: 12px; }
+
+  .flagged-section {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1.5px solid rgba(0,0,0,0.07);
+  }
+  .flagged-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-light);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .flagged-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 8px 0;
+    font-size: 14px;
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+    gap: 12px;
+  }
+  .flagged-row:last-child { border-bottom: none; }
+  .flagged-qnum {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-light);
+    white-space: nowrap;
+    flex-shrink: 0;
+    width: 36px;
+  }
+  .flagged-text { color: var(--text-dark); flex: 1; line-height: 1.45; }
+  .flagged-score {
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-size: 15px;
+  }
+  .normal .flagged-score { color: var(--normal); }
+  .mild .flagged-score { color: var(--mild); }
+  .severe .flagged-score { color: var(--severe); }
+
+  .copy-btn {
+    width: 100%;
+    background: white;
+    border: 2px solid var(--sage);
+    color: var(--sage);
+    border-radius: 16px;
+    padding: 18px;
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: all 0.2s;
+    letter-spacing: 0.03em;
+  }
+  .copy-btn:active { background: var(--sage-light); }
+  .copy-btn.copied { background: var(--sage); color: white; }
+
+  .restart-btn {
+    width: 100%;
+    background: var(--sage);
+    color: white;
+    border: none;
+    border-radius: 16px;
+    padding: 18px;
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 12px;
+    transition: background 0.2s;
+  }
+  .restart-btn:active { background: #5a7a60; }
+  .restart-btn.copied { background: var(--normal); }
+
+  @media (max-width: 480px) {
+    .header h1 { font-size: 22px; }
+    .question-text { font-size: 17px; }
+    .options { grid-template-columns: 1fr 1fr; }
+    .result-score-big { font-size: 40px; }
+    .handback-title { font-size: 24px; }
+  }
+
+  /* ── Handback screen ── */
+  .handback-screen {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 60px 40px;
+    text-align: center;
+    min-height: 70vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .handback-icon {
+    font-size: 64px;
+    margin-bottom: 32px;
+    line-height: 1;
+  }
+  .handback-title {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text-dark);
+    margin-bottom: 16px;
+    line-height: 1.4;
+  }
+  .handback-sub {
+    font-size: 17px;
+    color: var(--text-mid);
+    line-height: 1.7;
+  }
+  .handback-footer {
+    margin-top: 80px;
+    width: 100%;
+    text-align: right;
+  }
+  .handback-link {
+    font-size: 12px;
+    color: var(--text-light);
+    text-decoration: none;
+    cursor: pointer;
+    padding: 8px 4px;
+    border: none;
+    background: none;
+    font-family: inherit;
+  }
+  .handback-link:active { color: var(--sage); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>產後心理健康篩檢</h1>
+  <p>請依照您最近的感受如實作答</p>
+</div>
+<div class="progress-bar-wrap">
+  <div class="progress-bar-fill" id="progressBar" style="width:0%"></div>
+</div>
+
+<!-- ── 選擇量表 ── -->
+<div class="screen active" id="selectScreen">
+  <div class="select-screen">
+    <h2>請選擇量表</h2>
+    <p>請醫師選擇本次要填寫的量表（可複選）</p>
+
+    <div class="scale-card" id="card-EPDS" onclick="toggleScale('EPDS')">
+      <div class="scale-card-header">
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div>
+          <div class="scale-name">愛丁堡產後憂鬱量表</div>
+          <div class="scale-abbr">EPDS · 10 題</div>
+        </div>
+      </div>
+      <div class="scale-desc">評估產後憂鬱相關症狀，包含情緒低落、焦慮及自傷想法。</div>
+    </div>
+
+    <div class="scale-card" id="card-PASS" onclick="toggleScale('PASS')">
+      <div class="scale-card-header">
+        <div class="checkbox"><span class="checkbox-check">✓</span></div>
+        <div>
+          <div class="scale-name">產後焦慮篩檢量表</div>
+          <div class="scale-abbr">PASS · 31 題</div>
+        </div>
+      </div>
+      <div class="scale-desc">評估產後焦慮症狀，涵蓋急性焦慮、一般擔憂、完美主義及社交焦慮四個面向。</div>
+    </div>
+
+    <button class="start-btn" id="startBtn" onclick="startQuiz()" disabled>開始填寫</button>
+  </div>
+</div>
+
+<!-- ── 量表作答 ── -->
+<div class="screen" id="quizScreen">
+  <div class="quiz-screen">
+    <div class="scale-title-bar">
+      <div class="scale-title-tag" id="scaleTag"></div>
+      <div class="question-counter" id="questionCounter"></div>
+    </div>
+    <div id="periodNote" style="font-size:16px;color:var(--text-mid);margin:-14px 0 18px"></div>
+    <div id="questionsContainer"></div>
+    <div id="warnMsg" style="display:none;background:#FDF0F0;border:2px solid #ECBABA;color:#B94A4A;border-radius:12px;padding:14px 16px;font-size:17px;font-weight:600;margin-bottom:12px;text-align:center"></div>
+    <div class="nav-row">
+      <button class="nav-btn" id="prevBtn" onclick="prevPage()">上一頁</button>
+      <button class="nav-btn primary" id="nextBtn" onclick="nextPage()">下一頁</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── 交回頁面 ── -->
+<div class="screen" id="handbackScreen">
+  <div class="handback-screen">
+    <div class="handback-icon">🌿</div>
+    <div class="handback-title">感謝您完成填寫</div>
+    <div class="handback-sub">請將平板交給心理師<br>讓我們一起了解您的狀況</div>
+    <div class="handback-footer">
+      <button class="handback-link" onclick="showResults()">心理師專用</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── 結果 ── -->
+<div class="screen" id="resultScreen">
+  <div class="result-screen">
+    <h2>篩檢結果</h2>
+    <div class="result-date" id="resultDate"></div>
+    <button class="restart-btn" id="dlBtn" onclick="downloadExcel()" style="margin:0 0 6px">下載 Excel 結果</button>
+    <div id="dlStatus" style="font-size:14px;color:var(--text-mid);text-align:center;min-height:20px;margin-bottom:20px"></div>
+    <div id="resultsContainer"></div>
+    <div style="font-size:13px;color:var(--text-light);margin:4px 0 2px">備援：下載失敗時可用複製</div>
+    <button class="copy-btn" id="copyBtn" onclick="copyResults()">複製結果文字</button>
+    <button class="restart-btn" id="restartBtn" onclick="restart()">重新填寫</button>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  量表資料
+// ══════════════════════════════════════════
+const SCALES = {
+  EPDS: {
+    name: "愛丁堡產後憂鬱量表",
+    abbr: "EPDS",
+    totalMax: 30,
+    period: "請評估過去七天內自己的情況",
+    questions: [
+      { text: "我能開懷的笑並看到事物有趣的一面", options: ["同以前一樣", "沒有以前那麼多", "肯定比以前少", "完全不能"] },
+      { text: "我能夠以快樂的心情來期待事情", options: ["同以前一樣", "沒有以前那麼多", "肯定比以前少", "完全不能"] },
+      { text: "當事情不順利時，我會不必要地責備自己", options: ["相當多時候這樣", "有時候這樣", "很少這樣", "沒有這樣"] },
+      { text: "我會無緣無故感到焦慮和擔心", options: ["相當多時候這樣", "有時候這樣", "很少這樣", "沒有這樣"] },
+      { text: "我會無緣無故感到害怕和驚慌", options: ["相當多時候這樣", "有時候這樣", "很少這樣", "沒有這樣"] },
+      { text: "事情壓得我喘不過氣來", options: ["大多數時候我都不能應付", "有時候我不能像平時那樣應付得好", "大部分時候我都能像平時那樣應付得好", "我一直都能應付得好"] },
+      { text: "我很不開心以致失眠", options: ["相當多時候這樣", "有時候這樣", "很少這樣", "沒有這樣"] },
+      { text: "我感到難過和悲傷", options: ["相當多時候這樣", "有時候這樣", "很少這樣", "沒有這樣"] },
+      { text: "我的不快樂導致我哭泣", options: ["相當多時候這樣", "有時候這樣", "很少這樣", "沒有這樣"] },
+      { text: "我會有傷害自己的想法", options: ["相當多時候這樣", "有時候這樣", "很少這樣", "沒有這樣"] }
+    ],
+    // 每個選項的分數（依衛福部版本，選項依顯示順序）
+    scores: [
+      [0,1,2,3],[0,1,2,3],[3,2,1,0],[3,2,1,0],
+      [3,2,1,0],[3,2,1,0],[3,2,1,0],[3,2,1,0],
+      [3,2,1,0],[3,2,1,0]
+    ],
+    cutoffs: [
+      { max: 9,  level: "normal", label: "正常範圍", color: "normal" },
+      { max: 12, level: "mild",   label: "輕度憂鬱", color: "mild" },
+      { max: 30, level: "severe", label: "疑似產後憂鬱", color: "severe" }
+    ]
+  },
+
+  PASS: {
+    name: "產後焦慮篩檢量表",
+    abbr: "PASS",
+    totalMax: 93,
+    questions: [
+      { text: "擔心寶寶或懷孕狀況" },
+      { text: "害怕寶寶會受到傷害" },
+      { text: "有一種壞事即將發生的恐懼或不祥預感" },
+      { text: "對很多事情都感到擔心" },
+      { text: "擔心未來" },
+      { text: "感到不知所措、快要招架不住" },
+      { text: "對某些特定事物有強烈的恐懼，例如：打針、血、生產、疼痛等" },
+      { text: "突然湧現極度的恐懼或強烈的不適感" },
+      { text: "大腦出現反覆、且很難停止或控制的想法" },
+      { text: "即使有機會睡覺（如寶寶在嬰兒室或由家人照顧時），也很難入睡" },
+      { text: "覺得很多事情必須按照特定的方式或順序去做" },
+      { text: "渴望事情達到完美" },
+      { text: "覺得自己需要掌控所有事情" },
+      { text: "很難停止反覆檢查、或重複做某些事情，例如反覆確認寶寶呼吸" },
+      { text: "感到神經緊繃、敏感，或很容易受到驚嚇" },
+      { text: "對於自己揮之不去的反覆想法感到焦慮或擔憂" },
+      { text: "隨時保持「警惕」或覺得必須隨時提防四周" },
+      { text: "因為反覆出現的痛苦記憶、夢境或噩夢而感到難過" },
+      { text: "擔心自己在別人面前丟臉或陷入尷尬" },
+      { text: "害怕別人對自己有負面的評價" },
+      { text: "在人群中感到非常不安或不舒服" },
+      { text: "因為可能感到緊張，而選擇逃避社交活動" },
+      { text: "刻意逃避那些會讓自己感到焦慮的事情" },
+      { text: "感到抽離，覺得自己像是在看電影一樣看著自己" },
+      { text: "出現時間感錯亂，或想不起剛剛發生了什麼事" },
+      { text: "很難適應最近的生活轉變" },
+      { text: "焦慮已經阻礙或影響到自己日常做事的能力" },
+      { text: "心神不寧，導致很難集中注意力" },
+      { text: "害怕自己會失去控制" },
+      { text: "感到恐慌" },
+      { text: "感到焦躁不安、激動" }
+    ],
+    period: "請評估過去一個月內自己的情況",
+    passOptions: ["從不","有時","經常","總是"],
+    scores: null, // 每題均為 0-3
+    cutoffs: [
+      { max: 20, level: "normal", label: "無症狀",       color: "normal" },
+      { max: 41, level: "mild",   label: "輕度至中度症狀", color: "mild"   },
+      { max: 93, level: "severe", label: "嚴重症狀",     color: "severe" }
+    ],
+    subscales: [
+      { name: "急性焦慮和適應",         qNums: [24,25,26,27,28,29,30,31],  max: 24 },
+      { name: "一般擔憂和特定恐懼",     qNums: [1,2,3,4,5,6,7,8,16,18],    max: 30 },
+      { name: "完美主義、控制和創傷",   qNums: [9,10,11,12,13,14,15,17],   max: 24 },
+      { name: "社交焦慮",               qNums: [19,20,21,22,23],             max: 15 }
+    ]
+  }
+};
+
+// ══════════════════════════════════════════
+//  State
+// ══════════════════════════════════════════
+let selectedScales = [];
+let scaleQueue = [];     // scales to run in order
+let currentScaleIdx = 0;
+let answers = {};        // { EPDS: [null,...], PASS: [null,...] }
+let currentPage = 0;
+const PAGE_SIZE = 5;
+
+// ══════════════════════════════════════════
+//  Select screen
+// ══════════════════════════════════════════
+function toggleScale(id) {
+  const idx = selectedScales.indexOf(id);
+  if (idx >= 0) selectedScales.splice(idx, 1);
+  else selectedScales.push(id);
+
+  document.getElementById('card-' + id).classList.toggle('selected', selectedScales.includes(id));
+  document.getElementById('startBtn').disabled = selectedScales.length === 0;
+}
+
+function startQuiz() {
+  scaleQueue = [...selectedScales];
+  currentScaleIdx = 0;
+  answers = {};
+  scaleQueue.forEach(id => {
+    answers[id] = new Array(SCALES[id].questions.length).fill(null);
+  });
+  loadScale(0);
+  showScreen('quizScreen');
+}
+
+// ══════════════════════════════════════════
+//  Quiz
+// ══════════════════════════════════════════
+function loadScale(idx) {
+  currentScaleIdx = idx;
+  currentPage = 0;
+  renderPage();
+}
+
+function renderPage() {
+  const id = scaleQueue[currentScaleIdx];
+  const scale = SCALES[id];
+  const qs = scale.questions;
+  const totalPages = Math.ceil(qs.length / PAGE_SIZE);
+  const startQ = currentPage * PAGE_SIZE;
+  const endQ = Math.min(startQ + PAGE_SIZE, qs.length);
+
+  // tag & counter
+  document.getElementById('scaleTag').textContent = scale.abbr + '　' + scale.name;
+  document.getElementById('periodNote').textContent = scale.period || '';
+  document.getElementById('questionCounter').textContent =
+    `第 ${startQ + 1}–${endQ} 題，共 ${qs.length} 題`;
+
+  // progress
+  const scalesTotal = scaleQueue.reduce((s, sid) => s + SCALES[sid].questions.length, 0);
+  const scalesDone = scaleQueue.slice(0, currentScaleIdx).reduce((s, sid) => s + SCALES[sid].questions.length, 0);
+  const pct = ((scalesDone + endQ) / scalesTotal) * 100;
+  document.getElementById('progressBar').style.width = pct + '%';
+
+  document.getElementById('warnMsg').style.display = 'none';
+
+  // render questions
+  const container = document.getElementById('questionsContainer');
+  container.innerHTML = '';
+
+  for (let i = startQ; i < endQ; i++) {
+    const q = qs[i];
+    const block = document.createElement('div');
+    block.className = 'question-block';
+
+    const isEPDS = id === 'EPDS';
+    const opts = isEPDS ? q.options : scale.passOptions;
+    const scores = scale.scores ? scale.scores[i] : [0,1,2,3];
+
+    block.innerHTML = `
+      <div class="question-num">第 ${i + 1} 題</div>
+      <div class="question-text">${q.text}</div>
+      <div class="options ${isEPDS ? 'epds-options' : ''}" id="opts-${i}"></div>
+    `;
+    container.appendChild(block);
+
+    const optsDiv = block.querySelector(`#opts-${i}`);
+    opts.forEach((label, j) => {
+      const btn = document.createElement('button');
+      btn.className = 'option-btn' + (answers[id][i] === scores[j] && answers[id][i] !== null ? ' selected' : '');
+      // handle edge: check if this score matches stored answer
+      if (answers[id][i] !== null && answers[id][i] === scores[j]) btn.classList.add('selected');
+
+      btn.innerHTML = label + (isEPDS ? '' : `<span class="score-badge">${scores[j]} 分</span>`);
+      btn.onclick = () => selectAnswer(id, i, scores[j], optsDiv);
+      optsDiv.appendChild(btn);
+    });
+  }
+
+  // nav buttons
+  document.getElementById('prevBtn').disabled = (currentScaleIdx === 0 && currentPage === 0);
+  const isLastPage = (currentPage === totalPages - 1) && (currentScaleIdx === scaleQueue.length - 1);
+  const nextBtn = document.getElementById('nextBtn');
+  nextBtn.textContent = isLastPage ? '完成填寫' : '下一頁';
+}
+
+function selectAnswer(id, qIdx, score, optsDiv) {
+  answers[id][qIdx] = score;
+  document.getElementById('warnMsg').style.display = 'none';
+  const qb = optsDiv.closest('.question-block'); if (qb) qb.style.borderColor = '';
+  optsDiv.querySelectorAll('.option-btn').forEach(btn => btn.classList.remove('selected'));
+  // find button with matching score — use index in SCALES
+  const scale = SCALES[id];
+  const scores = scale.scores ? scale.scores[qIdx] : [0,1,2,3];
+  const btnIdx = scores.indexOf(score);
+  if (btnIdx >= 0) optsDiv.children[btnIdx].classList.add('selected');
+}
+
+function prevPage() {
+  const id = scaleQueue[currentScaleIdx];
+  if (currentPage > 0) { currentPage--; renderPage(); }
+  else if (currentScaleIdx > 0) {
+    currentScaleIdx--;
+    const prevId = scaleQueue[currentScaleIdx];
+    const prevTotal = Math.ceil(SCALES[prevId].questions.length / PAGE_SIZE);
+    currentPage = prevTotal - 1;
+    renderPage();
+  }
+  window.scrollTo(0, 0);
+}
+
+function nextPage() {
+  const id = scaleQueue[currentScaleIdx];
+  const scale = SCALES[id];
+  const totalPages = Math.ceil(scale.questions.length / PAGE_SIZE);
+  const startQ = currentPage * PAGE_SIZE;
+  const endQ = Math.min(startQ + PAGE_SIZE, scale.questions.length);
+
+  // check unanswered
+  for (let i = startQ; i < endQ; i++) {
+    if (answers[id][i] === null) {
+      const w = document.getElementById('warnMsg');
+      w.textContent = `還有第 ${i + 1} 題尚未作答，請先回答`;
+      w.style.display = 'block';
+      const blk = document.getElementById('opts-' + i);
+      if (blk) {
+        const qb = blk.closest('.question-block');
+        qb.style.borderColor = '#B94A4A';
+        qb.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      return;
+    }
+  }
+
+  if (currentPage < totalPages - 1) {
+    currentPage++;
+    renderPage();
+  } else if (currentScaleIdx < scaleQueue.length - 1) {
+    loadScale(currentScaleIdx + 1);
+  } else {
+    showScreen('handbackScreen');
+    document.getElementById('progressBar').style.width = '100%';
+  }
+  window.scrollTo(0, 0);
+}
+
+// ══════════════════════════════════════════
+//  Results
+// ══════════════════════════════════════════
+function getLevel(scale, total) {
+  for (const c of scale.cutoffs) {
+    if (total <= c.max) return c;
+  }
+  return scale.cutoffs[scale.cutoffs.length - 1];
+}
+
+function showResults() {
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('zh-TW', { year:'numeric', month:'long', day:'numeric' }) +
+    '　' + now.toLocaleTimeString('zh-TW', { hour:'2-digit', minute:'2-digit' });
+  document.getElementById('resultDate').textContent = '測驗日期：' + dateStr;
+
+  const container = document.getElementById('resultsContainer');
+  container.innerHTML = '';
+  document.getElementById('progressBar').style.width = '100%';
+
+  scaleQueue.forEach(id => {
+    const scale = SCALES[id];
+    const total = answers[id].reduce((s, v) => s + (v || 0), 0);
+    const lv = getLevel(scale, total);
+
+    const card = document.createElement('div');
+    card.className = `result-card ${lv.color}`;
+
+    let subscaleHTML = '';
+    if (scale.subscales) {
+      const rows = scale.subscales.map(sub => {
+        const subScore = sub.qNums.reduce((s, n) => s + (answers[id][n - 1] || 0), 0);
+        return `<div class="subscale-row">
+          <span class="subscale-label">${sub.name}</span>
+          <span class="subscale-score">${subScore} / ${sub.max}</span>
+        </div>`;
+      }).join('');
+      subscaleHTML = `<div class="subscale-section">
+        <div class="subscale-title">各面向分數</div>
+        ${rows}
+      </div>`;
+    }
+
+    // 顯著題目
+    let flaggedHTML = '';
+
+    if (id === 'EPDS') {
+      // Q10 自傷題目永遠單獨顯示
+      const q10score = answers[id][9];
+      const q10label = ['從來沒有','幾乎沒有','有時候','是的，相當多'][
+        [0,1,2,3].indexOf(q10score) >= 0 ? q10score : 0
+      ];
+      // 找出對應的選項文字（score→option label）
+      const q10scores = scale.scores[9]; // [3,2,1,0]
+      const q10optIdx = q10scores.indexOf(q10score);
+      const q10optLabel = q10optIdx >= 0 ? scale.questions[9].options[q10optIdx] : '—';
+
+      const q10color = q10score >= 1 ? 'color:#B94A4A;font-weight:700' : 'color:var(--normal);font-weight:700';
+      const q10alert = q10score >= 1
+        ? `<div style="margin-top:6px;font-size:12px;color:#B94A4A;font-weight:600">⚠ 需進一步評估安全性</div>`
+        : `<div style="margin-top:6px;font-size:12px;color:var(--normal)">無自傷意念</div>`;
+
+      const q10HTML = `<div class="flagged-section">
+        <div class="flagged-title" style="color:#B94A4A">⚠ 自傷／自殺相關題目</div>
+        <div class="flagged-row">
+          <span class="flagged-qnum">Q10</span>
+          <span class="flagged-text">${scale.questions[9].text}</span>
+          <span class="flagged-score" style="${q10color}">${q10score} 分</span>
+        </div>
+        <div style="padding:4px 0 4px 36px;font-size:13px;color:var(--text-mid)">作答：「${q10optLabel}」</div>
+        ${q10alert}
+      </div>`;
+
+      // 其餘顯著題目（Q1–Q9，分數 >= 2）
+      const flaggedItems = answers[id]
+        .slice(0, 9)
+        .map((score, i) => ({ qNum: i + 1, text: scale.questions[i].text, score }))
+        .filter(item => item.score >= 2);
+
+      let otherFlaggedHTML = '';
+      if (flaggedItems.length > 0) {
+        const rows = flaggedItems.map(item => `
+          <div class="flagged-row">
+            <span class="flagged-qnum">Q${item.qNum}</span>
+            <span class="flagged-text">${item.text}</span>
+            <span class="flagged-score">${item.score} 分</span>
+          </div>`).join('');
+        otherFlaggedHTML = `<div class="flagged-section">
+          <div class="flagged-title">顯著題目（得分 ≥ 2）</div>
+          ${rows}
+        </div>`;
+      }
+
+      flaggedHTML = q10HTML + otherFlaggedHTML;
+
+    } else if (id === 'PASS' && scale.subscales) {
+      // PASS：依 4 個面向分組
+      let groupsHTML = '';
+      let anyFlagged = false;
+
+      scale.subscales.forEach(sub => {
+        const flaggedInSub = sub.qNums
+          .map(n => ({ qNum: n, text: scale.questions[n - 1].text, score: answers[id][n - 1] }))
+          .filter(item => item.score >= 2);
+
+        if (flaggedInSub.length === 0) return;
+        anyFlagged = true;
+
+        const rows = flaggedInSub.map(item => `
+          <div class="flagged-row">
+            <span class="flagged-qnum">Q${item.qNum}</span>
+            <span class="flagged-text">${item.text}</span>
+            <span class="flagged-score">${item.score} 分</span>
+          </div>`).join('');
+
+        groupsHTML += `
+          <div style="margin-bottom:14px">
+            <div style="font-size:12px;font-weight:600;color:var(--text-mid);margin-bottom:4px;padding-bottom:4px;border-bottom:1px solid rgba(0,0,0,0.08)">
+              ${sub.name}
+            </div>
+            ${rows}
+          </div>`;
+      });
+
+      if (anyFlagged) {
+        flaggedHTML = `<div class="flagged-section">
+          <div class="flagged-title">顯著題目（得分 ≥ 2）</div>
+          ${groupsHTML}
+        </div>`;
+      }
+    }
+
+    card.innerHTML = `
+      <div class="result-card-top">
+        <div>
+          <div class="result-scale-name">${scale.abbr}</div>
+          <div class="result-scale-full">${scale.name}</div>
+        </div>
+        <div style="text-align:right">
+          <span class="result-score-big">${total}</span>
+          <span class="result-score-max"> / ${scale.totalMax}</span>
+        </div>
+      </div>
+      <div class="result-level">${lv.label}</div>
+      <div class="result-range">切截分數：${lv.max === scale.cutoffs[0].max ? '0–'+lv.max : (scale.cutoffs[scale.cutoffs.indexOf(lv)-1].max+1)+'–'+lv.max} 分</div>
+      ${subscaleHTML}
+      ${flaggedHTML}
+      <button class="copy-btn" style="margin-top:18px;font-size:16px;padding:14px" onclick="copyItems('${id}', this)">複製 ${scale.abbr} 逐題分數（貼 Excel 用）</button>
+      <div style="font-size:12px;color:var(--text-light);margin-top:6px;text-align:center">每題一行，共 ${scale.questions.length} 個數字；${id==='PASS'?'點 Excel「計分」工作表 C2 再貼上':'點 Excel「工作表1」B1 再貼上'}</div>
+    `;
+    container.appendChild(card);
+  });
+
+  showScreen('resultScreen');
+}
+
+function copyResults() {
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('zh-TW', { year:'numeric', month:'long', day:'numeric' }) +
+    ' ' + now.toLocaleTimeString('zh-TW', { hour:'2-digit', minute:'2-digit' });
+
+  let text = `【產後心理健康篩檢結果】\n測驗日期：${dateStr}\n\n`;
+
+  scaleQueue.forEach(id => {
+    const scale = SCALES[id];
+    const total = answers[id].reduce((s, v) => s + (v || 0), 0);
+    const lv = getLevel(scale, total);
+    text += `■ ${scale.name}（${scale.abbr}）\n`;
+    text += `  總分：${total} / ${scale.totalMax}\n`;
+    text += `  結果：${lv.label}\n`;
+    if (scale.subscales) {
+      text += `  各面向：\n`;
+      scale.subscales.forEach(sub => {
+        const subScore = sub.qNums.reduce((s, n) => s + (answers[id][n - 1] || 0), 0);
+        text += `    · ${sub.name}：${subScore} / ${sub.max}\n`;
+      });
+    }
+    const flagged = answers[id]
+      .map((score, i) => ({ qNum: i + 1, text: scale.questions[i].text, score }))
+      .filter(item => item.score >= 2);
+
+    if (id === 'EPDS') {
+      // Q10 自傷題目永遠顯示
+      const q10score = answers[id][9];
+      const q10scores = scale.scores[9];
+      const q10optIdx = q10scores.indexOf(q10score);
+      const q10optLabel = q10optIdx >= 0 ? scale.questions[9].options[q10optIdx] : '—';
+      text += `  ⚠ 自傷／自殺相關題目：\n`;
+      text += `    · Q10（${q10score}分）${scale.questions[9].text}\n`;
+      text += `      作答：「${q10optLabel}」`;
+      text += q10score >= 1 ? '　→ 需進一步評估安全性\n' : '　→ 無自傷意念\n';
+
+      const otherFlagged = flagged.filter(item => item.qNum !== 10);
+      if (otherFlagged.length > 0) {
+        text += `  顯著題目（得分 ≥ 2）：\n`;
+        otherFlagged.forEach(item => {
+          text += `    · Q${item.qNum}（${item.score}分）${item.text}\n`;
+        });
+      }
+    } else if (id === 'PASS' && scale.subscales) {
+      let anyFlagged = false;
+      let subText = '';
+      scale.subscales.forEach(sub => {
+        const flaggedInSub = sub.qNums
+          .map(n => ({ qNum: n, text: scale.questions[n - 1].text, score: answers[id][n - 1] }))
+          .filter(item => item.score >= 2);
+        if (flaggedInSub.length === 0) return;
+        anyFlagged = true;
+        subText += `    【${sub.name}】\n`;
+        flaggedInSub.forEach(item => {
+          subText += `      · Q${item.qNum}（${item.score}分）${item.text}\n`;
+        });
+      });
+      if (anyFlagged) {
+        text += `  顯著題目（得分 ≥ 2）：\n` + subText;
+      }
+    }
+    text += '\n';
+  });
+
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = '已複製 ✓';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = '複製結果文字';
+      btn.classList.remove('copied');
+    }, 2500);
+  }).catch(() => {
+    // fallback
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = '已複製 ✓';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '複製結果文字'; btn.classList.remove('copied'); }, 2500);
+  });
+}
+
+function copyItems(id, btn) {
+  const text = answers[id].map(v => v === null ? '' : v).join('\n');
+  const label = btn.textContent;
+  const done = () => { btn.textContent = '已複製 ✓'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = label; btn.classList.remove('copied'); }, 2500); };
+  const fallback = () => {
+    const ta = document.createElement('textarea'); ta.value = text;
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    ta.setSelectionRange(0, text.length);
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    if (ok) done(); else btn.textContent = '無法複製，請改用截圖';
+  };
+  try { navigator.clipboard.writeText(text).then(done).catch(fallback); } catch (e) { fallback(); }
+}
+
+// ══════════════════════════════════════════
+//  下載 Excel（不需網路、不用外部套件）
+// ══════════════════════════════════════════
+const CUT_TEXT = {
+  EPDS: t => t >= 13 ? '（≥13分為疑似有產後憂鬱）' : t >= 10 ? '（10-12分為輕度憂鬱）' : '（0~9分屬正常範圍）',
+  PASS: t => t >= 42 ? '（≥42分為嚴重產後焦慮）' : t >= 21 ? '（21-41分有輕中度焦慮）' : '（0-20分屬正常範圍）'
+};
+const Q10_WORD = ['沒有', '很少', '有時候', '很常'];
+
+function pad2(n) { return String(n).padStart(2, '0'); }
+function testDate() {
+  const d = window._testDate || new Date();
+  return {
+    text: `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${pad2(d.getHours())}:${pad2(d.getMinutes())}`,
+    stamp: `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}_${pad2(d.getHours())}${pad2(d.getMinutes())}`
+  };
+}
+function optLabel(id, i) {
+  const sc = SCALES[id], v = answers[id][i];
+  const scores = sc.scores ? sc.scores[i] : [0, 1, 2, 3];
+  const opts = sc.scores ? sc.questions[i].options : sc.passOptions;
+  const k = scores.indexOf(v);
+  return k >= 0 ? opts[k] : '';
+}
+function subOf(id, n) {
+  const sc = SCALES[id];
+  return sc.subscales ? sc.subscales.filter(s => s.qNums.includes(n)).map(s => s.name).join('、') : '';
+}
+
+// 報告文字（每個元素一行）
+function buildReportLines(dateText) {
+  const lines = [`測驗日期：${dateText}`];
+  scaleQueue.forEach(id => {
+    const sc = SCALES[id], a = answers[id];
+    const total = a.reduce((s, v) => s + (v || 0), 0);
+    lines.push('');
+    lines.push(`■ ${sc.name}（${sc.abbr}）`);
+    if (id === 'EPDS') {
+      lines.push(`總分=${total}${CUT_TEXT.EPDS(total)}【自填七天內${Q10_WORD[a[9]]}想要傷害自己的想法】`);
+      const fl = a.slice(0, 9).map((v, i) => ({ n: i + 1, v })).filter(x => x.v >= 2);
+      if (fl.length) {
+        lines.push('顯著題目（得分≥2）：');
+        fl.forEach(x => lines.push(`  Q${x.n}（${x.v}分）${sc.questions[x.n - 1].text}`));
+      }
+    } else {
+      lines.push(`總分＝${total}${CUT_TEXT.PASS(total)}`);
+      sc.subscales.forEach(sub => {
+        const s = sub.qNums.reduce((t, n) => t + (a[n - 1] || 0), 0);
+        lines.push(`    ${sub.name}：${s}/${sub.max}`);
+      });
+      const groups = sc.subscales.map(sub => ({
+        name: sub.name, items: sub.qNums.filter(n => a[n - 1] >= 2)
+      })).filter(g => g.items.length);
+      if (groups.length) {
+        lines.push('顯著題目（得分≥2）：');
+        groups.forEach(g => {
+          lines.push(`  【${g.name}】`);
+          g.items.forEach(n => lines.push(`    Q${n}（${a[n - 1]}分）${sc.questions[n - 1].text}`));
+        });
+      }
+    }
+  });
+  return lines;
+}
+
+// ── 最小 xlsx 產生器 ──
+function xmlEsc(s) {
+  return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+function colName(i) { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+function sheetXml(rows, widths) {
+  const cols = widths ? '<cols>' + widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('') + '</cols>' : '';
+  const body = rows.map((r, ri) => '<row r="' + (ri + 1) + '">' + r.map((v, ci) => {
+    if (v === null || v === undefined || v === '') return '';
+    const ref = colName(ci) + (ri + 1);
+    if (typeof v === 'number') return `<c r="${ref}"><v>${v}</v></c>`;
+    return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
+  }).join('') + '</row>').join('');
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    cols + '<sheetData>' + body + '</sheetData></worksheet>';
+}
+function buildXlsxFiles(sheets) {
+  const ns = 'http://schemas.openxmlformats.org';
+  const f = {};
+  f['[Content_Types].xml'] = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    `<Types xmlns="${ns}/package/2006/content-types">` +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+    '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+    sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') +
+    '</Types>';
+  f['_rels/.rels'] = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    `<Relationships xmlns="${ns}/package/2006/relationships"><Relationship Id="rId1" Type="${ns}/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+  f['xl/workbook.xml'] = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    `<workbook xmlns="${ns}/spreadsheetml/2006/main" xmlns:r="${ns}/officeDocument/2006/relationships"><sheets>` +
+    sheets.map((s, i) => `<sheet name="${xmlEsc(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('') +
+    '</sheets></workbook>';
+  f['xl/_rels/workbook.xml.rels'] = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    `<Relationships xmlns="${ns}/package/2006/relationships">` +
+    sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="${ns}/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('') +
+    `<Relationship Id="rId${sheets.length + 1}" Type="${ns}/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  f['xl/styles.xml'] = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    `<styleSheet xmlns="${ns}/spreadsheetml/2006/main"><fonts count="1"><font><sz val="12"/><name val="Calibri"/></font></fonts>` +
+    '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
+    '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+    '<cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs>' +
+    '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  sheets.forEach((s, i) => { f[`xl/worksheets/sheet${i + 1}.xml`] = sheetXml(s.rows, s.widths); });
+  return f;
+}
+const CRC_T = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipStore(files) {
+  const enc = new TextEncoder(), parts = [], central = [];
+  let off = 0;
+  for (const name of Object.keys(files)) {
+    const nb = enc.encode(name), data = enc.encode(files[name]), crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true);
+    h.setUint16(8, 0, true); h.setUint16(10, 0, true); h.setUint16(12, 0x21, true);
+    h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true);
+    h.setUint16(26, nb.length, true); h.setUint16(28, 0, true);
+    parts.push(new Uint8Array(h.buffer), nb, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+    c.setUint16(10, 0, true); c.setUint16(12, 0, true); c.setUint16(14, 0x21, true);
+    c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true);
+    c.setUint16(28, nb.length, true); c.setUint32(42, off, true);
+    central.push(new Uint8Array(c.buffer), nb);
+    off += 30 + nb.length + data.length;
+  }
+  const csize = central.reduce((s, p) => s + p.length, 0);
+  const e = new DataView(new ArrayBuffer(22));
+  const count = Object.keys(files).length;
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, count, true); e.setUint16(10, count, true);
+  e.setUint32(12, csize, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...central, new Uint8Array(e.buffer)],
+    { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+
+function buildWorkbook() {
+  const d = testDate();
+  const sheets = [{ name: '報告文字', widths: [100], rows: buildReportLines(d.text).map(l => [l]) }];
+  scaleQueue.forEach(id => {
+    const sc = SCALES[id], a = answers[id];
+    const total = a.reduce((s, v) => s + (v || 0), 0);
+    const hasSub = !!sc.subscales;
+    const rows = [[`${sc.name}（${sc.abbr}）`], [`測驗日期：${d.text}`], [],
+      hasSub ? ['題號', '題目', '作答', '分數', '面向'] : ['題號', '題目', '作答', '分數']];
+    sc.questions.forEach((q, i) => {
+      const r = [i + 1, q.text, optLabel(id, i), a[i]];
+      if (hasSub) r.push(subOf(id, i + 1));
+      rows.push(r);
+    });
+    rows.push([], ['', '總分', '', total], ['', '結果', '', getLevel(sc, total).label]);
+    if (hasSub) {
+      rows.push([], ['', '各面向', '', '分數', '滿分']);
+      sc.subscales.forEach(sub => rows.push(['', sub.name, '', sub.qNums.reduce((t, n) => t + (a[n - 1] || 0), 0), sub.max]));
+    }
+    sheets.push({ name: sc.abbr, widths: hasSub ? [6, 56, 14, 6, 20] : [6, 40, 30, 6], rows });
+  });
+  return { blob: zipStore(buildXlsxFiles(sheets)), name: `${scaleQueue.join('_')}_${d.stamp}.xlsx` };
+}
+
+async function downloadExcel() {
+  const status = document.getElementById('dlStatus');
+  const btn = document.getElementById('dlBtn');
+  let wb;
+  try { wb = buildWorkbook(); } catch (e) { status.textContent = '產生檔案失敗，請改用下方複製或截圖'; return; }
+  const standalone = window.navigator.standalone === true ||
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  // 從主畫面開啟時，用「分享 → 儲存到檔案」最穩定
+  if (standalone && navigator.canShare) {
+    try {
+      const file = new File([wb.blob], wb.name, { type: wb.blob.type });
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file] });
+        status.textContent = `已送出 ${wb.name}（請確認有選「儲存到檔案」）`;
+        markDownloaded();
+        return;
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') { status.textContent = '已取消，尚未儲存'; return; }
+    }
+  }
+  try {
+    const url = URL.createObjectURL(wb.blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = wb.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    status.textContent = `已下載 ${wb.name}（在「檔案」App 的「下載項目」）`;
+    markDownloaded();
+  } catch (e) {
+    status.textContent = '無法下載，請改用下方複製或截圖';
+  }
+  function markDownloaded() { btn.classList.add('copied'); btn.textContent = '已下載 ✓（可再按一次）'; }
+}
+
+let restartArmed = false;
+function restart() {
+  const btn = document.getElementById('restartBtn');
+  if (!document.getElementById('dlBtn').classList.contains('copied') && !restartArmed) {
+    restartArmed = true;
+    btn.textContent = '尚未下載 Excel，再按一次確定清除';
+    btn.style.background = '#B94A4A';
+    setTimeout(() => { restartArmed = false; btn.textContent = '重新填寫'; btn.style.background = ''; }, 4000);
+    return;
+  }
+  restartArmed = false;
+  btn.textContent = '重新填寫'; btn.style.background = '';
+  const dl = document.getElementById('dlBtn');
+  dl.classList.remove('copied'); dl.textContent = '下載 Excel 結果';
+  document.getElementById('dlStatus').textContent = '';
+  selectedScales = [];
+  document.querySelectorAll('.scale-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('startBtn').disabled = true;
+  document.getElementById('progressBar').style.width = '0%';
+  showScreen('selectScreen');
+  window.scrollTo(0, 0);
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
